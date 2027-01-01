@@ -1,0 +1,56 @@
+{
+  "name": "pi-relay-handoff",
+  "version": "0.1.0",
+  "description": "Pi extension for cross-session / cross-day coding handoffs: deterministic fact floor, cheap-model narrative summary, and lossless on-demand history recall.",
+  "type": "module",
+  "license": "MIT",
+  "author": "tom-cat-mao",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tom-cat-mao/pi-relay-handoff.git"
+  },
+  "homepage": "https://github.com/tom-cat-mao/pi-relay-handoff",
+  "bugs": "https://github.com/tom-cat-mao/pi-relay-handoff/issues",
+  "keywords": [
+    "pi-package",
+    "pi-coding-agent",
+    "prompt-caching",
+    "compaction",
+    "handoff",
+    "context-engineering",
+    "sol-pi"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "files": [
+    "src",
+    "config.example.json",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "smoke": "node scripts/smoke-pi-cli.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "typebox": "1.3.27",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

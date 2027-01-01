@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "mode": "hybrid",
+  "summaryModel": "kimi-coding/k3.2-flash",
+  "upgradeModel": "kimi-coding/k3.1-pro",
+  "thinkingLevel": "low",
+  "allowMainModelFallback": false,
+  "maxUpgradePerDay": 3,
+  "llmTimeoutMs": 30000,
+  "summaryMaxTokens": 16384,
+  "maxNarrativeChars": 1000,
+  "keepRecentTokens": 12000,
+  "coldInputGate": true,
+  "coldIdleMs": 1800000,
+  "coldMinTokens": 50000,
+  "interceptAutoThreshold": true,
+  "interceptManualSlashCompact": true,
+  "autoReconcileOnColdResume": true,
+  "reconcileTimeoutMs": 1500,
+  "soLpiCompat": true
+}
