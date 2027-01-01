@@ -1,85 +1,160 @@
 # pi-relay-handoff
 
-Cross-day handoff and compaction for [Pi coding agent](https://pi.dev). 中文版：[README.md](README.md)
+[![CI](https://github.com/tom-cat-mao/pi-relay-handoff/actions/workflows/ci.yml/badge.svg)](https://github.com/tom-cat-mao/pi-relay-handoff/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/tom-cat-mao/pi-relay-handoff.svg)](./LICENSE)
 
-## Why I wrote this
+[简体中文](README.md)
 
-Two things kept biting me in long Pi sessions.
+> Pi extension for cross-day session handoffs and compaction: a deterministic fact floor, a cheap-model summary, and lossless on-demand history recall.
 
-The first is coming back the next morning. Yesterday's session hit 300k–400k tokens; overnight the provider's prompt cache expired. Sending a message resumes the session by having your main model re-read all of it at full input price — slow and expensive. On subscription models, one cold resume can burn a big chunk of a 5-hour quota window.
+`pi-relay-handoff` (called **Relay** below) is an extension for [Pi coding agent](https://pi.dev). It targets two failure modes of long sessions: expensive cold resumes after the provider's prompt cache expires, and Pi's native `/compact` truncating each tool result to its first 2,000 characters so errors buried deeper in logs never reach the summarizer.
 
-The second is Pi's built-in `/compact`. It shrinks the context by turning history into plain text and **truncating every tool result to its first 2,000 characters** before summarizing. Error codes and failure details buried deeper in a 20,000-character log never reach the summarizer (in our controlled probes, recall on buried errors was 0%).
+## Contents
 
-`pi-relay-handoff` (called **Relay** below) splits the work: **your exact words, where each error sits in the original text, and which files changed are copied by local code without model paraphrasing. A cheap model only writes a short story: why decisions were made, which dead ends failed, and what to do next.** Your original `.jsonl` session log is never modified, and anything omitted can be looked up on demand.
+- [Comparison with native compaction](#comparison-with-native-compaction)
+- [Install, update, and remove](#install-update-and-remove)
+- [Usage](#usage)
+- [Output example](#output-example)
+- [Commands](#commands)
+- [Configuration](#configuration)
+- [Working with SoL-Pi](#working-with-sol-pi)
+- [Compatibility](#compatibility)
+- [How it works](#how-it-works)
+- [Development](#development)
+- [License](#license)
 
-Install (then `/reload` in Pi, or restart Pi):
+## Comparison with native compaction
+
+| Aspect | Pi native `/compact` | `pi-relay-handoff` |
+|---|---|---|
+| Tool output passed to summarizer | First 2,000 chars per tool result | Normal output head 1,000 + tail 300; failure output head 1,500 + tail 2,000 plus error lines |
+| User instructions | Paraphrased by LLM | Extracted verbatim by code, with a pinned hard-constraint pool |
+| Error & file locations | Described in prose | Exact character `offset` pointers and file lists computed by code |
+| Summary model | Current main model | Configurable cheap model (default `kimi-coding/k3.2-flash`, `low`) |
+| When summary model is missing | — | Falls back to zero-LLM mechanical summary by default (`allowMainModelFallback: false`) |
+| Raw history | No longer in direct context | Original `.jsonl` unchanged; model queries it via `recall_history` |
+
+Safety behavior:
+- On context overflow (`overflow`), builds the mechanical summary synchronously with zero LLM calls.
+- On Esc / signal abort, returns cancellation without triggering native main-model summarization.
+- No background timers and never runs compaction inside `input` handlers.
+
+## Install, update, and remove
+
+Install from GitHub:
 
 ```bash
 pi install git:github.com/tom-cat-mao/pi-relay-handoff
 ```
 
-## What daily use looks like
+Run `/reload` inside Pi to load it.
 
-- **During normal work — you barely notice it.** Manual `/compact` and auto-threshold compaction use Relay by default: logs aren't chopped at 2,000 characters and recent conversation is kept verbatim (the cut point follows Pi's native `compaction.keepRecentTokens` setting). No background timers, never compacts on input. After 30+ idle minutes with over 50k tokens of context you get at most one non-blocking reminder about `/relay-compact`; your message goes through unchanged.
-- **Next morning — type `/relay-compact`.** A cheap summary model (default `kimi-coding/k3.2-flash`) writes a short narrative and compacts with the mechanical facts. It does not cold-read history on your main model; if no summary model is found it falls back to the zero-LLM mechanical summary instead of silently using your main model.
-- **Missing a detail — `recall_history` handles it.** A read-only tool the model calls itself: `query` for keywords, `entry_id` + `offset` to jump to a spot, or `entry_id` + `query` to search inside one long log. Every result is capped at 8 KiB (8,192 UTF-8 bytes), never mutates history, and asks the model to report "not found" rather than invent values.
+Update or remove:
 
-Other commands:
-- `/relay status` — current summary model route, context size, and open failures.
-- `/relay export [path]` — write a `HANDOFF.md` for a teammate (does not touch `.gitignore`).
+```bash
+pi update git:github.com/tom-cat-mao/pi-relay-handoff
+pi remove git:github.com/tom-cat-mao/pi-relay-handoff
+```
 
-## What survives compaction
+Requirements: verified against Pi `1.12.0`. Zero external runtime npm dependencies (`pi-ai`, `pi-coding-agent`, and `typebox` are host-provided).
 
-Excerpt from a real run (IDs/offsets illustrative). Note: section headings are currently emitted in Chinese.
+## Usage
+
+1. **Cross-day or long idle resume**: run `/relay-compact`. A configured cheap model writes a short narrative which is merged with the mechanical fact floor and committed as a standard compaction entry.
+2. **Regular compaction**: manual `/compact` and threshold compaction use Relay by default. Set `interceptManualSlashCompact` and `interceptAutoThreshold` to `false` to keep native compaction.
+3. **On-demand history retrieval**: the model can call the statically registered read-only tool `recall_history` to retrieve old log lines or tool arguments. Each response is capped at 8,192 UTF-8 bytes and never modifies history.
+
+`recall_history` parameters:
+
+| Parameter | Purpose |
+|---|---|
+| `query` | Keyword / multi-token search across session messages |
+| `entry_id` + `offset` | Read an entry starting at a character offset (UTF-16 code units) |
+| `entry_id` + `query` | Search inside one long entry (preferred over paging long logs) |
+| `raw_archive` + `byte_offset` / `query` | For SoL-Pi receipt entries, read the original on-disk archive (UTF-8 byte offsets) |
+
+## Output example
+
+Abbreviated excerpt from a real run (IDs/offsets illustrative). Summary headings are currently emitted in Chinese.
 
 ```text
 ## 1. 机械事实底座（本地生成，非 LLM 改写；原文完整保留，细节用 recall_history 核对）
 ### 用户指令原话锚点（按时间序，冲突时以更晚者为准）
 - 绝对不能修改 src/legacy/auth.ts；限流并发必须保持 8 [entry=3fa9c21e]
 ### 报错与失败锚点
-- [entry=7b10e4d2 offset=18432 exit=1] Error: ERR_QUOTA_EXCEEDED quota_limit=500（原文总长 21300 字符；recall_history(entry_id="7b10e4d2", offset=18432, limit_chars=4000) 直达）
+- [entry=7b10e4d2 offset=18432 exit=1] Error: ERR_QUOTA_EXCEEDED quota_limit=500（原文总长 21300 字符；…recall 直达）
 
 ## 2. 交接叙事
 <relay-narrative>
 ### 目标与当前最新意图
-- 修限流误触发；当前用户口径是并发锁死在 8，不要调高。
+- 修限流误触发；当前口径为并发锁定 8，不调高。
 ### 否决与失败原因
-- 把限额从 500 改到 2000 后压测 5 分钟仍触发 ERR_QUOTA_EXCEEDED，已回滚，不要重试。
+- 限额 500 改 2000 压测 5 分钟仍触发 ERR_QUOTA_EXCEEDED，已回滚。
 </relay-narrative>
 ```
 
-The first half (verbatim user text, the `offset=18432` pointer, file lists) is computed by code — native compaction cut that log at char 2,000, while the error sits at char 18,432. Only `<relay-narrative>` comes from the cheap model, capped at ~1,000 characters (`maxNarrativeChars`). On later compactions the mechanical facts are rebuilt from the raw `.jsonl`, not rolled from older summaries. On context overflow (`overflow`) it makes zero LLM calls and builds the mechanical summary synchronously.
+Section 1 is generated by code from raw session entries on every compaction; section 2 (`<relay-narrative>`) is written by the summary model with a default target of ≤1,000 characters (`maxNarrativeChars`).
 
-## Working alongside SoL-Pi
+## Commands
 
-If you use NVIDIA's SoL-Pi, run both together — **SoL-Pi keeps everyday runs cheap, Relay keeps handoffs accurate.** Default `soLpiCompat: true` draws clean boundaries:
+| Command | Description |
+|---|---|
+| `/relay-compact` | Explicitly write a handoff summary and compact (checks idle state and mutex) |
+| `/relay status` | Show summary model route, context tokens, open failure count, and next-step suggestion |
+| `/relay` (`status` / `reconcile` / `compact` / `export [path]`) | Subcommand entry; `export` writes `HANDOFF.md` without touching `.gitignore` |
+| `/relay-reconcile` | Run a read-only git reconcile immediately and show a notification (never auto-runs tests) |
 
-- **`actionFusion`**: tests run via `then_run` on `edit`/`write` are counted in Relay's check ledger and close properly when fixed.
-- **`observationPack`**: no conflict. `id: obs_...` placeholders belong to SoL-Pi's `obs_recall`; Relay's `recall_history` handles `entry=` anchors and session keyword search.
-- **`onlineContextCompact`**: if enabled, compactions selected by SoL-Pi are left to native compaction so SoL-Pi's cost ledger and auto-continuation stay intact; `/relay-compact` and manual `/compact` still use Relay.
-- **`evidencePreservingReducer`**: Relay understands its receipts, and `recall_history(entry_id="...", raw_archive=true)` reads the hash-verified local log archive. Its default reducer model is `openai-codex/gpt-5.6-luna` — if you lack credentials for that model, change it in SoL-Pi's `sol-pi.json` first.
+## Configuration
 
-## Settings you might touch
+File path: `~/.pi/agent/relay-handoff.json` (or `<agent-dir>/relay-handoff.json` when using `--agent-dir`). **The plugin only reads this file; it never creates or modifies it.** Defaults apply when absent.
 
-Config lives at `~/.pi/agent/relay-handoff.json` (or `<agent-dir>/relay-handoff.json` with `--agent-dir`). The plugin **only reads** it — it never creates or edits the file. Copy `config.example.json` to start.
+Copy `config.example.json` to edit. Common options:
 
-- `summaryModel` (default `"kimi-coding/k3.2-flash"`): cheap model for the narrative (`"provider/model-id"`). Change it to a model you have credentials for (e.g. `"deepseek/deepseek-chat"`). Keep `thinkingLevel` `"low"` (`"off"` is also treated as `"low"` by the plugin).
-- `mode` (default `"hybrid"`): set `"mechanical"` for zero-LLM summaries (code-generated fact floor only).
-- `allowMainModelFallback` (default `false`): whether a missing summary model may fall back to your main model. Keep `false`.
-- `interceptManualSlashCompact` / `interceptAutoThreshold` (both `true`): set both `false` if you only want Relay on `/relay-compact` and prefer native `/compact`.
-- `autoReconcileOnColdResume` (default `true`): on genuine cold resume (not `/reload`), inserts one small read-only git reconcile note when there is useful repo/check info to report. Set `false` to disable entirely.
+```json
+{
+  "summaryModel": "deepseek/deepseek-chat",
+  "upgradeModel": "",
+  "thinkingLevel": "low",
+  "mode": "hybrid",
+  "allowMainModelFallback": false,
+  "interceptManualSlashCompact": true,
+  "interceptAutoThreshold": true,
+  "soLpiCompat": true
+}
+```
 
-Full reference for all 19 fields and examples: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Notes:
+- `summaryModel`: set to a cheap model your account can access. Default is `kimi-coding/k3.2-flash`.
+- `thinkingLevel`: default `"low"`; `"off"` is also treated as `"low"` by the plugin. For zero LLM calls use `mode: "mechanical"`.
+- `autoReconcileOnColdResume` (default `true`): injects at most one read-only reconcile card on genuine cold resume (never on `/reload`), and only when git or check information is available. Set `false` to disable.
+
+All 19 fields and ready-to-use config presets: [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (Chinese). Architecture notes: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) (Chinese).
+
+## Working with SoL-Pi
+
+Can run alongside SoL-Pi with `soLpiCompat: true` (default):
+
+- **`actionFusion`**: `then_run` commands on `edit`/`write` are tracked in the check ledger and closed by later matching successes.
+- **`observationPack`**: no interference. `id: obs_...` placeholders belong to SoL-Pi's `obs_recall`; `recall_history` handles `entry=` anchors and session text.
+- **`onlineContextCompact`**: compactions selected by SoL-Pi are delegated to native compaction (via synchronous pre-checks independent of load order) so its cost ledger and auto-continuation remain intact.
+- **`evidencePreservingReducer`**: FactFloor extracts receipt evidence, and `recall_history(..., raw_archive: true)` reads local archives after SHA256 and realpath sandbox verification. Change SoL-Pi's default reducer model (`openai-codex/gpt-5.6-luna`) in `sol-pi.json` if you lack credentials for it.
 
 ## Compatibility
 
-- **Do not run `pi-cached-compaction` together with Relay** — both hook `session_before_compact`.
-- **`pi-idle-compact` is unnecessary** — Relay deliberately avoids background/timed compaction.
-- State lives in `.git/pi-relay/` (temp dir outside git): keeps `git status` clean and never stores chat text.
+- **Do not enable `pi-cached-compaction` simultaneously**: both hook `session_before_compact`.
+- **`pi-idle-compact` is unnecessary**: Relay has no background compaction timers.
+- State is stored under `git rev-parse --git-path pi-relay` (`.git/pi-relay`, worktree-isolated) or temp dirs outside git. It never dirties `git status` or records chat text.
+- Summary calls use `cacheRetention: "none"` and a fresh `sessionId`, avoiding the main session's prompt cache and warmer.
+
+## How it works
+
+1. Compute the mechanical fact floor directly from raw session entries (verbatim user constraints, untruncated failure offsets, file ledger, optional `update_plan` snapshot) so repeated compactions never roll summaries of summaries.
+2. Build a locally trimmed input and call `ctx.modelRegistry.streamSimple` once (`reasoning: "low"`, `maxRetries: 0`, isolated `sessionId`) for the short narrative. On failure, fall back to the mechanical fact floor.
+3. Return a standard `CompactionEntry` through `session_before_compact`. Kept tail size follows Pi's native `compaction.keepRecentTokens` setting.
 
 ## Development
 
-Node ≥ 20, and `bun` for unit tests:
+Requires Node.js ≥ 20 and Bun (for tests).
 
 ```bash
 npm ci
@@ -87,4 +162,12 @@ npm run typecheck   # tsc --noEmit
 npm test            # bun test
 ```
 
-Run locally without global install: `pi -e ./src/index.ts`. Architecture and benchmarks: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md). License: MIT.
+Local debugging without installing globally:
+
+```bash
+pi -e ./src/index.ts
+```
+
+## License
+
+[MIT](./LICENSE)
