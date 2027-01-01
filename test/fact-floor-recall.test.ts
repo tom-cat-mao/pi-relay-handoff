@@ -54,7 +54,7 @@ function extractBody(pageText: string): string {
 }
 
 describe("FactFloor ", () => {
-  test("第 20,000 字符埋点错误：offset 精确对齐 recall_history，模板固定、文件标签唯一一次、两池用户原话与剥离 reconcile", () => {
+ test("第 20,000 字符埋点错误：offset 精确对齐 recall_history，模板固定、文件标签唯一一次、两池用户原话与剥离 reconcile", () => {
     const fx = makeSessionFixture();
     const branch = fx.sm.getBranch();
     const prep = makePreparation(branch, fx.firstKeptId);
@@ -115,7 +115,7 @@ describe("FactFloor ", () => {
     expect(Buffer.byteLength(res.content[0].text, "utf8")).toBeLessThanOrEqual(8_192);
   });
 
-  test("E.4 / B.2：FactFloor 只扫本次覆盖池，绝不把上次 CompactionEntry 之前的已修复旧报错扫回；previousDetails.relay 跨次继承", () => {
+ test("FactFloor 只扫本次覆盖池，绝不把上次 CompactionEntry 之前的已修复旧报错扫回；previousDetails.relay 跨次继承", () => {
     const fx = makeSessionFixture();
     const sm = fx.sm;
     const b1 = sm.getBranch();
@@ -186,7 +186,7 @@ describe("FactFloor ", () => {
     expect(ff2.summary).toContain("绝对不能把超时阈值放宽到 10 秒以上");
   });
 
-  test("F.3 钉住池预算 ≤600、常规池 ≤1,800、合计 ≤2,400 est tokens；hardConstraints ≤12 条每条 ≤300 字", () => {
+ test(" 钉住池预算 ≤600、常规池 ≤1,800、合计 ≤2,400 est tokens；hardConstraints ≤12 条每条 ≤300 字", () => {
     const entries: SessionEntry[] = [];
     let parent: string | null = null;
     for (let i = 0; i < 30; i++) {
@@ -212,7 +212,7 @@ describe("FactFloor ", () => {
     expect(userSection).toContain("MOD_1");
   });
 
-  test("B.3 大日志窗口定位 offset 与原文一致且正则安全", () => {
+ test(" 大日志窗口定位 offset 与原文一致且正则安全", () => {
     // Error ONLY in last 80k tail window (none in first 120k head window): base offset must map back into full string.
     const headFiller = "normal plain line without markers\n".repeat(8_000); // ~272k chars head
     const tailMid = "tail plain filler line\n".repeat(4_000); // ~88k chars; last 80k covers tail end
@@ -224,8 +224,8 @@ describe("FactFloor ", () => {
   });
 });
 
-describe("Hybrid-S F.2 预览与本地预算收缩", () => {
-  test("codeParam 完整行预览 + 预览省略说明；path/filePath 永不截断；command 600；丢 thinking", () => {
+describe("Hybrid-S 预览与本地预算收缩", () => {
+ test("codeParam 完整行预览 + 预览省略说明；path/filePath 永不截断；command 600；丢 thinking", () => {
     const fx = makeSessionFixture();
     const entries = fx.sm.getEntries();
     const aWrite = entries.find((e) => e.id === fx.ids.aWrite)!;
@@ -248,7 +248,7 @@ describe("Hybrid-S F.2 预览与本地预算收缩", () => {
     expect(s).toContain("c".repeat(600));
   });
 
-  test("serializeHybridSToBudget 本地确定性收缩到预算内；extractPreviousNarrative 用标签 indexOf 精确抽取", () => {
+ test("serializeHybridSToBudget 本地确定性收缩到预算内；extractPreviousNarrative 用标签 indexOf 精确抽取", () => {
     const fx = makeSessionFixture();
     const branch = fx.sm.getBranch();
     const cov = computeCoveredMessages(branch, makePreparation(branch, fx.firstKeptId));
@@ -267,7 +267,7 @@ describe("Hybrid-S F.2 预览与本地预算收缩", () => {
 });
 
 describe("recall_history ", () => {
-  test("E.3 / C.1：全中文 30,000 字日志多页跳读，next_offset 串联拼接 100% 相等、每页 ≤8192 字节、footer 完整", () => {
+ test("全中文 30,000 字日志多页跳读，next_offset 串联拼接 100% 相等、每页 ≤8192 字节、footer 完整", () => {
     // Pure Chinese characters (3 UTF-8 bytes each) — worst-case multi-byte alignment.
     const pureChinese = "中文日志内容错误堆栈记录数据测试".repeat(2_200); // 33,000 pure Chinese chars (>30,000)
     const id = "chineselonglog001";
@@ -310,7 +310,7 @@ describe("recall_history ", () => {
     expect(bodies.join("")).toBe(pureChinese); // 100% lossless, zero missing chars, byte-identical
   });
 
-  test("entry_id ≥6 唯一前缀与歧义保护（6 字符歧义报歧义绝不取第一个；<6 拒绝）", () => {
+ test("entry_id ≥6 唯一前缀与歧义保护（6 字符歧义报歧义绝不取第一个；<6 拒绝）", () => {
     const entries = [
       makeMsgEntry("abc12399aaaa1111", { role: "user", content: "first", timestamp: 1 }),
       makeMsgEntry("abc12399bbbb2222", { role: "user", content: "second", timestamp: 2 }),
@@ -331,7 +331,7 @@ describe("recall_history ", () => {
     expect(unique6.details.entryId).toBe("zzz99988cccc3333");
   });
 
-  test("长日志无 offset 默认尾窗偏移 max(0, total-4200) 并含规范提示；entry_id+query ±350 最多 6 处；mode='find' 紧凑", () => {
+ test("长日志无 offset 默认尾窗偏移 max(0, total-4200) 并含规范提示；entry_id+query ±350 最多 6 处；mode='find' 紧凑", () => {
     const fx = makeSessionFixture();
     const entries = fx.sm.getEntries();
     const branch = fx.sm.getBranch();
@@ -357,7 +357,7 @@ describe("recall_history ", () => {
     expect(Buffer.byteLength(find.content[0].text, "utf8")).toBeLessThan(2_500);
   });
 
-  test("C.2 搜索预算上限：超过 3,000 条目时提前停止并标 search_truncated: true，不卡死", () => {
+ test(" 搜索预算上限：超过 3,000 条目时提前停止并标 search_truncated: true，不卡死", () => {
     const entries: SessionEntry[] = [];
     for (let i = 0; i < 3_010; i++) {
       entries.push(makeMsgEntry(`e${i.toString().padStart(7, "0")}`, { role: "user", content: "普通消息内容", timestamp: i }));
@@ -367,14 +367,14 @@ describe("recall_history ", () => {
     expect(res.content[0].text).toContain("search_truncated: true");
   });
 
-  test("F.5 offset 参数描述与工具 description 开头 Mode 1 纪律对齐", () => {
+ test(" offset 参数描述与工具 description 开头 Mode 1 纪律对齐", () => {
     const offsetDesc = String((RecallHistoryParamsSchema.properties.offset as { description?: string }).description);
     expect(offsetDesc).toContain("JS UTF-16 字符下标");
     expect(offsetDesc).toContain("未传时短条目从头读、长条目默认给尾部窗口");
     expect(RECALL_HISTORY_DESCRIPTION.startsWith("在长日志中找特定报错码/字段时，首选 `entry_id + query` 在条目内定点搜索（一次返回精确片段与 offset），优于翻页；长日志不要从 offset=0 连续盲翻。查不到证据请如实说明 unknown/未查到，不要编造。")).toBe(true);
   });
 
-  test("分支可达过滤、include_thinking 坐标、UTF-8 工具与恶意输入安全回归", () => {
+ test("分支可达过滤、include_thinking 坐标、UTF-8 工具与恶意输入安全回归", () => {
     const sm = (makeSessionFixture().sm); // fresh independent manager
     const rootId = sm.getBranch()[0].id;
     const alphaId = sm.appendMessage({ role: "user", content: "分支A暗号 ALPHA_ONLY_12345", timestamp: Date.now() + 1 });
@@ -409,7 +409,7 @@ describe("recall_history ", () => {
 });
 
 describe("locateFailure 横幅优先级", () => {
-  test("具体 AssertionError/错误码行优先于 FAIL 文件横幅", async () => {
+ test("具体 AssertionError/错误码行优先于 FAIL 文件横幅", async () => {
     const { locateFailure } = await import("../src/fact-floor.ts");
     const text = "FAIL auth.test.ts\nAssertionError: ERR_TOKEN_REFRESH_5531 expected 9123 got 9000\n" + "info log\n".repeat(100);
     const r = locateFailure(text)!;

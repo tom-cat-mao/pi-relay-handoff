@@ -36,7 +36,7 @@ async function resOf(p: SessionBeforeCompactResult | undefined | Promise<Session
 }
 
 describe("session_before_compact 分流与 streamSimple 调用", () => {
-  test("overflow：同步（非 Promise）纯机械摘要、零 streamSimple/complete、usage undefined、<50ms", () => {
+ test("overflow：同步（非 Promise）纯机械摘要、零 streamSimple/complete、usage undefined、<50ms", () => {
     const fx = makeSessionFixture();
     const { ctx, registry } = makeMockCtx();
     const event = makeCompactEvent(fx.sm.getBranch(), fx.firstKeptId, { reason: "overflow", willRetry: true });
@@ -57,7 +57,7 @@ describe("session_before_compact 分流与 streamSimple 调用", () => {
     expect(comp.summary).toContain(RARE_ERROR_CODE);
   });
 
-  test("E.1：混合路径调用 streamSimple 而不是 complete，options 含 reasoning/maxRetries:0/cacheRetention/sessionId", async () => {
+ test("混合路径调用 streamSimple 而不是 complete，options 含 reasoning/maxRetries:0/cacheRetention/sessionId", async () => {
     const fx = makeSessionFixture();
     const { ctx, registry } = makeMockCtx();
     const event = makeCompactEvent(fx.sm.getBranch(), fx.firstKeptId, { reason: "threshold" });
@@ -86,7 +86,7 @@ describe("session_before_compact 分流与 streamSimple 调用", () => {
     expect((comp.details as { relay: { llmFallback: boolean } }).relay.llmFallback).toBe(false);
   });
 
-  test("拦截开关：manual 在 interceptManualSlashCompact=false 且非本插件命令时返回 undefined；threshold 同理", () => {
+ test("拦截开关：manual 在 interceptManualSlashCompact=false 且非本插件命令时返回 undefined；threshold 同理", () => {
     const fx = makeSessionFixture();
     const { ctx, registry } = makeMockCtx();
     const evManual = makeCompactEvent(fx.sm.getBranch(), fx.firstKeptId, { reason: "manual" });
@@ -102,7 +102,7 @@ describe("session_before_compact 分流与 streamSimple 调用", () => {
     expect(handleSessionBeforeCompact(explicit, ctx, { config: cfg })).toBeDefined();
   });
 
-  test("E.2 / A.3：signal.aborted=true 或 AbortError 一律 {cancel:true}，不 throw、不 fallback 成新摘要、不调升级", async () => {
+ test("signal.aborted=true 或 AbortError 一律 {cancel:true}，不 throw、不 fallback 成新摘要、不调升级", async () => {
     const fx = makeSessionFixture();
     // 1) Pre-aborted signal.
     const c1 = new AbortController();
@@ -141,7 +141,7 @@ describe("session_before_compact 分流与 streamSimple 调用", () => {
     expect(m3.registry.streamSimpleCalls.length).toBe(1);
   });
 
-  test("模型解析回退：custom -> kimi-coding/k3.2-flash ->（可选主模型或）纯机械", async () => {
+ test("模型解析回退：custom -> kimi-coding/k3.2-flash ->（可选主模型或）纯机械", async () => {
     const fx = makeSessionFixture();
     const branch = fx.sm.getBranch();
     const ev = makeCompactEvent(branch, fx.firstKeptId, { reason: "threshold" });
@@ -173,7 +173,7 @@ describe("session_before_compact 分流与 streamSimple 调用", () => {
 });
 
 describe("失败/升级/超时/预算与 Prompt 规则", () => {
-  test("length 失败 -> 升级一次 reasoning:'low' 成功，usage 与 cost 各分项相加；maxUpgradePerDay 默认 3", async () => {
+ test("length 失败 -> 升级一次 reasoning:'low' 成功，usage 与 cost 各分项相加；maxUpgradePerDay 默认 3", async () => {
     resetUpgradeBudgetForTests();
     expect(DEFAULT_CONFIG.maxUpgradePerDay).toBe(3);
     expect(DEFAULT_CONFIG.llmTimeoutMs).toBe(30_000);
@@ -200,7 +200,7 @@ describe("失败/升级/超时/预算与 Prompt 规则", () => {
     expect((res!.compaction!.details as { relay: { llmFallback: boolean } }).relay.llmFallback).toBe(false);
   });
 
-  test("非 stop 终止（deferred/error）、toolCall、空、>3500字 失败；≤3500字 原样接受", async () => {
+ test("非 stop 终止（deferred/error）、toolCall、空、>3500字 失败；≤3500字 原样接受", async () => {
     const fx = makeSessionFixture();
     const branch = fx.sm.getBranch();
 
@@ -228,7 +228,7 @@ describe("失败/升级/超时/预算与 Prompt 规则", () => {
     expect(ok!.compaction!.summary).toContain(exact);
   });
 
-  test("超时退回机械底座（provider 忽略 signal 不返回也按时超时；upgrade timeout 缩短且计时器清理）", async () => {
+ test("超时退回机械底座（provider 忽略 signal 不返回也按时超时；upgrade timeout 缩短且计时器清理）", async () => {
     resetUpgradeBudgetForTests();
     const fx = makeSessionFixture();
     const { ctx, registry } = makeMockCtx({
@@ -248,7 +248,7 @@ describe("失败/升级/超时/预算与 Prompt 规则", () => {
     expect((res!.compaction!.details as { relay: { llmFallback: boolean } }).relay.llmFallback).toBe(true);
   });
 
-  test("B.4 超长输入：纯本地确定性预算收缩后只发 1 次 LLM 请求（无 map-reduce），失败直接纯 FactFloor", async () => {
+ test(" 超长输入：纯本地确定性预算收缩后只发 1 次 LLM 请求（无 map-reduce），失败直接纯 FactFloor", async () => {
     resetUpgradeBudgetForTests();
     const fx = makeSessionFixture();
     for (let i = 0; i < 45; i++) {
@@ -292,7 +292,7 @@ describe("失败/升级/超时/预算与 Prompt 规则", () => {
     expect((res2!.compaction!.details as { relay: { llmFallback: boolean } }).relay.llmFallback).toBe(true);
   });
 
-  test("F.2 叙事 Prompt 末尾防假路径省略号句与四节通用标题", () => {
+ test(" 叙事 Prompt 末尾防假路径省略号句与四节通用标题", () => {
     const p = buildNarrativePrompt({ conversationText: "对话" });
     expect(p).toContain(FAKE_PATH_GUARD_SENTENCE);
     expect(p.endsWith("…为准。</conversation>") || p.includes("精确参数值一律注明以原始工具调用记录（recall）为准")).toBe(true);
@@ -304,7 +304,7 @@ describe("失败/升级/超时/预算与 Prompt 规则", () => {
 });
 
 describe("配置与 usage 纯函数", () => {
-  test("mergeConfig 非法值回退默认、新默认值正确；loadConfig 只读不写文件", async () => {
+ test("mergeConfig 非法值回退默认、新默认值正确；loadConfig 只读不写文件", async () => {
     const m = mergeConfig({ llmTimeoutMs: -5, summaryMaxTokens: "x", maxUpgradePerDay: 3.5, reconcileTimeoutMs: 2000 });
     expect(m.llmTimeoutMs).toBe(30_000);
     expect(m.summaryMaxTokens).toBe(16_384);
@@ -321,7 +321,7 @@ describe("配置与 usage 纯函数", () => {
     expect(await readFile(p, "utf8")).toBe(raw);
   });
 
-  test("公开版安全：默认 allowMainModelFallback=false 时缺失摘要模型绝不调用主模型", async () => {
+ test("公开版安全：默认 allowMainModelFallback=false 时缺失摘要模型绝不调用主模型", async () => {
     expect(DEFAULT_CONFIG.allowMainModelFallback).toBe(false);
     resetUpgradeBudgetForTests();
     const mainModel = makeModel("expensive", "main", { reasoning: true });
@@ -345,7 +345,7 @@ describe("配置与 usage 纯函数", () => {
     expect(calls).toBe(0);
   });
 
-  test("公开版安全：非推理摘要模型不携带 reasoning 参数，升级模型缺失时静默退回机械底座", async () => {
+ test("公开版安全：非推理摘要模型不携带 reasoning 参数，升级模型缺失时静默退回机械底座", async () => {
     resetUpgradeBudgetForTests();
     const nonReasoning = makeModel("local", "plain", { reasoning: false });
     const seenOpts: Array<Record<string, unknown>> = [];
@@ -372,7 +372,7 @@ describe("配置与 usage 纯函数", () => {
     expect(yesReasonOpts.reasoning).toBe("low");
   });
 
-  test("mergeUsages 合并 cost 各字段；空数组 undefined", () => {
+ test("mergeUsages 合并 cost 各字段；空数组 undefined", () => {
     expect(mergeUsages([])).toBeUndefined();
     const u = mergeUsages([makeUsage({ input: 10 }), makeUsage({ input: 20 })])!;
     expect(u.input).toBe(30);

@@ -1,6 +1,6 @@
 {
   "name": "pi-relay-handoff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi extension for cross-session / cross-day coding handoffs: deterministic fact floor, cheap-model narrative summary, and lossless on-demand history recall.",
   "type": "module",
   "license": "MIT",

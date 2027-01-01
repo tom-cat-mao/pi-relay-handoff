@@ -339,9 +339,9 @@ export function createRelayExtension(options?: RelayExtensionOptions) {
       return undefined;
     });
 
-    pi.on("session_start", (_event, ctx) => {
+    pi.on("session_start", (event, ctx) => {
       cwdRef = ctx.cwd;
-      gate.notifySessionStart(ctx);
+      gate.notifySessionStart(ctx, event?.reason);
       cachedChecks = collectChecksFromEntries(ctx.sessionManager.getBranch());
       void (async () => {
         try {

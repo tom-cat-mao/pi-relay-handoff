@@ -1,15 +1,26 @@
 # Changelog
 
+## [0.1.1] - 2027-01-01
+
+### 修复
+
+- 对账卡不再在 `/reload` 重载后重复弹出。
+- 非 git 目录下没有有效信息时，不再插入只有空壳说明的空白对账卡。
+
+### 改进
+
+- 中英文 README 和项目文档全部重写成人话，去掉堆叠的术语：完整配置说明见 `docs/CONFIGURATION.md`，工作原理、SoL-Pi 协作和验证情况合并进 `docs/HOW-IT-WORKS.md`，原 `DESIGN.md` 和 `VERIFICATION.md` 不再单独保留。
+- 文档明确说明摘要叙事的小节标题固定为中文，分别是目标与当前最新意图、已验证完成与检查证据、否决与失败原因、剩余步骤与风险，不会随对话语言改变。
+- 在配置说明里写清 `thinkingLevel: "off"` 会被插件按 `"low"` 处理，不会关闭模型思考；想完全不调用模型写摘要，应把 `mode` 设为 `"mechanical"`。
+
 ## [0.1.0] - 2027-01-01
 
-Initial public release, including default-on SoL-Pi interoperability.
+### 新增
 
-- **Mechanical Fact Floor**: verbatim user constraint pools (pinned + recent), untruncated failure/error anchors with exact `offset` (preferring specific error codes / exception lines over bare `FAIL <file>` banners), and file ledgers, all computed from raw session entries.
-- **Hybrid summarization**: concise narrative via `streamSimple` on a configurable cheap model (`reasoning: "low"`), `cacheRetention: "none"`, isolated session ID, daily-capped upgrade retries, and graceful zero-LLM fallback.
-- **Safety defaults**: never falls back to the main model unless `allowMainModelFallback: true`; non-reasoning summary models are not sent `reasoning` parameters; `overflow` recovery is synchronous and zero-LLM; Esc/abort returns `{ cancel: true }`.
-- **Lossless `recall_history` tool**: statically registered, literal `indexOf` search (no ReDoS), tail-window default on long entries, byte-budgeted paging preserving `next_offset` (≤ 8,192 UTF-8 bytes per response).
-- **SoL-Pi `actionFusion` support**: `then_run` commands in `edit`/`write` are recorded in the checks ledger and closed by matching later successes; `[then_run:succeeded]` / `[then_run:failed]` handled correctly.
-- **SoL-Pi `onlineContextCompact` non-interference (`soLpiCompat`, default `true`)**: SoL-Pi's own plan-boundary compactions are yielded to Pi native compaction (`fromHook: false`, zero LLM calls by Relay) so SoL-Pi's debt bookkeeping and auto-resume stay intact, independent of extension load order.
-- **SoL-Pi reducer archive bridge**: FactFloor emits precise anchor lines from verified receipts; `recall_history(entry_id, raw_archive=true, byte_offset/query)` reads verified SoL-Pi on-disk archives with sha256 + byte-size checks and `realpath` sandbox containment (byte offsets kept separate from session char offsets).
-- **Plan snapshot**: latest `update_plan` steps (up to 30, ≤ 1,500 chars) preserved mechanically in FactFloor and carried across compactions (`details.relay.planSnapshot`) so SoL-Pi step IDs survive.
-- **Lifecycle and read-only reconcile**: historical check receipts (never auto-runs tests), one-time `before_agent_start` context card, state stored under `.git/pi-relay` without dirtying `git status`.
+- 本地代码直接从原始会话记录生成机械事实底座，包含用户原话与硬约束、带精确字符位置 `offset` 的报错锚点、文件改动清单和计划快照，不经过模型改写。
+- 提供默认的 `hybrid` 模式和零模型调用的 `mechanical` 模式。便宜模型写短叙事失败、超时或输出超长时会退回纯机械底座，上下文撑爆时固定用纯机械方式救场。
+- 默认不用主模型兜底写摘要，只有手动开启 `allowMainModelFallback` 才会动用主模型；按 Esc 取消压缩会直接停下，不会接着触发昂贵的原生主模型摘要。
+- 新增只读的 `recall_history` 工具，支持字面关键词搜索和按位置跳读原始会话记录，不跑正则以避免卡死，单次返回严格控制在 8KB 字节以内。
+- 提供 `/relay-compact`、`/relay` 和 `/relay-reconcile` 命令，默认接管原生 `/compact` 和阈值自动压缩，冷会话输入时只弹一次轻提示而不在后台强压。
+- 提供只读对账卡和历史检查回执，只查 git 和过往记录，不自动跑测试；状态存放在 `.git/pi-relay` 下，不会弄脏 `git status`。
+- 默认开启 SoL-Pi 兼容：认得 `actionFusion` 的 `then_run` 命令并记账闭合失败、给 `onlineContextCompact` 的计划边界压缩让行、支持从 reducer 回执回读校验过的本地日志归档原文。

@@ -54,13 +54,13 @@ export class RelayInputGate {
     return this.deps.now ? this.deps.now() : Date.now();
   }
 
-  notifySessionStart(ctx: ExtensionContext): void {
+  notifySessionStart(ctx: ExtensionContext, reason?: string): void {
     this.sessionEpochId = uuidv7();
     this.reconciledSessionEpoch = null;
     this.reconciledBranchEpochKey = null;
     this.lastColdNotifyIdleKey = null;
     this.sessionStartSeen = true;
-    this.pendingReconcile = this.computeShouldPending(ctx);
+    this.pendingReconcile = reason === "reload" ? false : this.computeShouldPending(ctx);
   }
 
   notifySessionCompact(_event?: unknown): void {
@@ -205,6 +205,19 @@ export class RelayInputGate {
     } catch {
       // Even on collection failure inject one short honest card and consume quota (never infinite retry).
       card = `<relay-reconcile>\nRELAY 只读对账未完成，未做状态断言（采集异常已安全降级，本次对账未运行测试）。\n- 历史未闭合失败锚点数：${openFailuresCount} 条\n</relay-reconcile>`;
+    }
+
+    // Skip noise cards that carry no real information (e.g. outside git with no failures/checks/compactions).
+    const hasUsefulInfo =
+      report?.inGitRepo === true ||
+      openFailuresCount > 0 ||
+      checks.length > 0 ||
+      this.hasRelayCompactionOnBranch(branch);
+    if (!hasUsefulInfo) {
+      this.pendingReconcile = false;
+      this.reconciledSessionEpoch = this.sessionEpochId;
+      this.reconciledBranchEpochKey = targetKey;
+      return undefined;
     }
 
     // Consume the sessionEpoch mark ONLY at actual injection moment.

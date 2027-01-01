@@ -28,8 +28,8 @@ declare module "bun:test" {
     not: Matchers<T>;
   }
 
-  export function describe(name: string, fn: () => void): void;
-  export function test(name: string, fn: TestFn, timeout?: number): void;
+ export function describe(name: string, fn: () => void): void;
+ export function test(name: string, fn: TestFn, timeout?: number): void;
   export const it: typeof test;
   export function beforeEach(fn: TestFn): void;
   export function afterEach(fn: TestFn): void;

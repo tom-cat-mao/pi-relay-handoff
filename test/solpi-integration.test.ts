@@ -195,7 +195,7 @@ function extractPageBody(pageText: string): string {
 }
 
 describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
-  test("常量与在线状态 customType / 续跑 customType 对齐 SoL-Pi 源码", () => {
+ test("常量与在线状态 customType / 续跑 customType 对齐 SoL-Pi 源码", () => {
     expect(SOL_ONLINE_STATE_CUSTOM_TYPE).toBe("sol-pi-online-context-state-v1");
     expect(SOL_CONTINUATION_CUSTOM_TYPE).toBe("sol-pi-online-context-compact");
     expect(SOL_BOUNDARY_COMPACTION_INSTRUCTIONS).toBe(
@@ -203,7 +203,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
     );
   });
 
-  test("SoL-Pi 边界压缩（reason manual + 精确 instructions + 在线状态条目）同步让行且零 LLM、零 meta", () => {
+ test("SoL-Pi 边界压缩（reason manual + 精确 instructions + 在线状态条目）同步让行且零 LLM、零 meta", () => {
     const fx = makeSessionFixture();
     const branch = [...fx.sm.getBranch(), ...customStateBranch()];
     const ev = makeCompactEvent(branch, fx.firstKeptId, {
@@ -226,7 +226,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
     expect(metaCount).toBe(0);
   });
 
-  test("防误判：无在线状态条目 / includes 非全等 / RELAY_COMPACT 显式标记 / soLpiCompat=false 均走 Relay", async () => {
+ test("防误判：无在线状态条目 / includes 非全等 / RELAY_COMPACT 显式标记 / soLpiCompat=false 均走 Relay", async () => {
     const fx = makeSessionFixture();
     const branchWithSol = [...fx.sm.getBranch(), ...customStateBranch()];
 
@@ -270,7 +270,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
     expect(r4?.compaction).toBeDefined();
   });
 
-  test("threshold 命中 shouldYieldThresholdToSolPi 同步返回 undefined（不是 {cancel:true}）且零 LLM", () => {
+ test("threshold 命中 shouldYieldThresholdToSolPi 同步返回 undefined（不是 {cancel:true}）且零 LLM", () => {
     const fx = makeSessionFixture();
     const ev = makeCompactEvent(fx.sm.getBranch(), fx.firstKeptId, { reason: "threshold" });
     const { ctx, registry } = makeMockCtx();
@@ -300,7 +300,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
     expect(res3).toBeDefined();
   });
 
-  test("SolPiTurnTracker：update_plan boundary 标记、aborted/ctx 信号条件、2 分钟过期与清除", () => {
+ test("SolPiTurnTracker：update_plan boundary 标记、aborted/ctx 信号条件、2 分钟过期与清除", () => {
     let clock = 10_000;
     const tracker = new SolPiTurnTracker({ now: () => clock });
     tracker.onTurnEnd({
@@ -342,7 +342,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
     expect(tracker.shouldYieldThresholdToSolPi(true, [abortedAssistant])).toBe(false);
   });
 
-  test("配置：soLpiCompat 默认 true，mergeConfig 校验布尔白名单", () => {
+ test("配置：soLpiCompat 默认 true，mergeConfig 校验布尔白名单", () => {
     expect(DEFAULT_CONFIG.soLpiCompat).toBe(true);
     expect(mergeConfig({}).soLpiCompat).toBe(true);
     expect(mergeConfig({ soLpiCompat: false }).soLpiCompat).toBe(false);
@@ -351,7 +351,7 @@ describe("SoL-Pi 联动 1：在线压缩让行与 SolPiTurnTracker", () => {
 });
 
 describe("SoL-Pi 联动 2：actionFusion then_run 纳入检查账与失败归因", () => {
-  test("extractFusedCommand / hasFusedRun 基础纯函数", () => {
+ test("extractFusedCommand / hasFusedRun 基础纯函数", () => {
     expect(extractFusedCommand("bash", { command: "npm test" })).toBe("npm test");
     expect(extractFusedCommand("edit", { path: "a.ts", then_run: { command: "bun test" } })).toBe("bun test");
     expect(extractFusedCommand("write", { path: "a.ts", then_run: { command: "  " } })).toBeUndefined();
@@ -361,7 +361,7 @@ describe("SoL-Pi 联动 2：actionFusion then_run 纳入检查账与失败归因
     expect(hasFusedRun({ role: "toolResult", content: [{ type: "text", text: "plain edit ok" }] })).toBe(false);
   });
 
-  test("bash npm test 失败 → edit then_run npm test 成功：检查账 2 条、最后未失败、回执与对账不再称最后失败", () => {
+ test("bash npm test 失败 → edit then_run npm test 成功：检查账 2 条、最后未失败、回执与对账不再称最后失败", () => {
     const sm = SessionManager.inMemory("/tmp");
     appendToolCall(sm, "tc-b1", "bash", { command: "npm test" });
     appendToolResult(sm, "tc-b1", "bash", "FAIL src/a.test.ts\nCommand exited with code 1\n", true);
@@ -397,7 +397,7 @@ describe("SoL-Pi 联动 2：actionFusion then_run 纳入检查账与失败归因
     expect(ff.summary).not.toContain("oldbashfail001");
   });
 
-  test("bash 成功 → edit then_run 失败：最后一条失败、失败锚点 key 与 bash 一致且不取 Applied edit 首行", () => {
+ test("bash 成功 → edit then_run 失败：最后一条失败、失败锚点 key 与 bash 一致且不取 Applied edit 首行", () => {
     const sm = SessionManager.inMemory("/tmp");
     appendToolCall(sm, "tc-bok", "bash", { command: "npm test" });
     appendToolResult(sm, "tc-bok", "bash", "PASS all\n", false);
@@ -430,7 +430,7 @@ describe("SoL-Pi 联动 2：actionFusion then_run 纳入检查账与失败归因
     expect(anchor!.sig).not.toContain("Applied edit");
   });
 
-  test("普通不带 then_run 的 edit/write 不产生 CheckRecord", () => {
+ test("普通不带 then_run 的 edit/write 不产生 CheckRecord", () => {
     const sm = SessionManager.inMemory("/tmp");
     appendToolCall(sm, "tc-pw", "write", { path: "a.ts", content: "x" });
     appendToolResult(sm, "tc-pw", "write", "Successfully wrote a.ts", false);
@@ -443,7 +443,7 @@ describe("SoL-Pi 联动 2：actionFusion then_run 纳入检查账与失败归因
 });
 
 describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全边界", () => {
-  test("回执识别与 parseReceiptInfo：解析 status/hash/bytes/quote，哈希不一致判不可信", () => {
+ test("回执识别与 parseReceiptInfo：解析 status/hash/bytes/quote，哈希不一致判不可信", () => {
     const fx = createReceiptFixture();
     const info = parseReceiptInfo(fx.receiptText, { evidencePreservingReducer: { sourceSha256: fx.hash } });
     expect(info).not.toBeNull();
@@ -468,7 +468,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
     expect(parseReceiptInfo(fx.receiptText, { evidencePreservingReducer: { sourceSha256: wrongHash } })).toBeNull();
   });
 
-  test("resolveArchivePath 路径公式、非法 sessionId/hash 拒绝、readVerifiedArchive 校验通过", () => {
+ test("resolveArchivePath 路径公式、非法 sessionId/hash 拒绝、readVerifiedArchive 校验通过", () => {
     const fx = createReceiptFixture();
     const expected = join(
       fx.sessionDir,
@@ -493,7 +493,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
     if (ok.ok) expect(ok.text).toBe(fx.body);
   });
 
-  test("FactFloor 回执锚点：source=reducer-archive、sig 含 QZ-7788、byte_offset 精确且文案不误导到 JSONL offset", () => {
+ test("FactFloor 回执锚点：source=reducer-archive、sig 含 QZ-7788、byte_offset 精确且文案不误导到 JSONL offset", () => {
     for (const useFusedEdit of [false, true]) {
       const fx = createReceiptFixture({ useFusedEdit });
       const ff = buildFactFloor(fx.sm.getBranch(), undefined, null, {
@@ -514,11 +514,11 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
       const line = ff.summary.split("\n").find((l) => l.includes(`entry=${fx.entryId}`))!;
       expect(line).toContain("SoL-Pi 回执原文归档");
       expect(line).toContain(`recall_history(entry_id="${fx.entryId}", raw_archive=true, byte_offset=${expectedByteOffset})`);
-      expect(/(?<!byte_)offset=\d+/.test(line)).toBe(false);
+   expect(/(?<!byte_)offset=\d+/.test(line)).toBe(false);
     }
   });
 
-  test("runRecallHistory raw_archive query 检索返回真实归档原文片段（兼容 mock ctx.sessionManager）", () => {
+ test("runRecallHistory raw_archive query 检索返回真实归档原文片段（兼容 mock ctx.sessionManager）", () => {
     const fx = createReceiptFixture();
     const mockSessionManager = {
       getEntries: () => fx.sm.getEntries(),
@@ -561,7 +561,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
     expect(noId.details.ok).toBe(false);
   });
 
-  test("raw_archive 40,000 字符中文混合长文按 next_byte_offset 分页：100% 字节拼接一致、每页 ≤8192、页脚完整、无乱码", () => {
+ test("raw_archive 40,000 字符中文混合长文按 next_byte_offset 分页：100% 字节拼接一致、每页 ≤8192、页脚完整、无乱码", () => {
     const tmpRoot = makeTempDir();
     const sessionDir = join(tmpRoot, "s");
     const sessionId = "sess-chinese-utf8";
@@ -659,7 +659,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
     expect(tailJoined.equals(buf.subarray(tailStart))).toBe(true);
   });
 
-  test("篡改归档 1 字节拒绝返回原文；符号链接逃逸与 sessionId 带 .. 被拦截；哈希不一致标 receipt_only", () => {
+ test("篡改归档 1 字节拒绝返回原文；符号链接逃逸与 sessionId 带 .. 被拦截；哈希不一致标 receipt_only", () => {
     const fx = createReceiptFixture();
     const mockData = {
       entries: fx.sm.getEntries(),
@@ -746,7 +746,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
     expect(dLine).not.toContain("offset=");
   });
 
-  test("普通非回执日志裸 'Error:' 定位修复：'2027-01-01 Error: ENOENT...' sig 含 Error: ENOENT 而非首行 banner", () => {
+ test("普通非回执日志裸 'Error:' 定位修复：'2027-01-01 Error: ENOENT...' sig 含 Error: ENOENT 而非首行 banner", () => {
     const fx = makeSessionFixture();
     const log = `BUILD SUCCESSFUL BANNER DO NOT USE ME AS SIG\n${"ok line\n".repeat(30)}2027-01-01 Error: ENOENT no such file or directory, open '/tmp/missing'\n`;
     appendToolCall(fx.sm, "tc-enoent", "bash", { command: "ls /tmp/missing" });
@@ -760,7 +760,7 @@ describe("SoL-Pi 联动 3：Reducer 回执锚点、原始归档回读与安全�
 });
 
 describe("SoL-Pi 联动 4/5/6：obs_ ID 防误调、计划快照、端到端扩展接线", () => {
-  test("obs_ ID 防误调：直接返回提示改用 obs_recall，绝不触碰 entries/branch 全表", () => {
+ test("obs_ ID 防误调：直接返回提示改用 obs_recall，绝不触碰 entries/branch 全表", () => {
     const explodingData = {
       get entries(): readonly SessionEntry[] {
         throw new Error("FULL_SCAN_SHOULD_NOT_HAPPEN");
@@ -777,7 +777,7 @@ describe("SoL-Pi 联动 4/5/6：obs_ ID 防误调、计划快照、端到端扩�
     expect(Buffer.byteLength(res.content[0].text, "utf8")).toBeLessThanOrEqual(8_192);
   });
 
-  test("计划快照：最近一次 update_plan 提取步骤 ID，跨次压缩无新 update_plan 时沿用并标 [沿用上次计划快照]", () => {
+ test("计划快照：最近一次 update_plan 提取步骤 ID，跨次压缩无新 update_plan 时沿用并标 [沿用上次计划快照]", () => {
     const sm = SessionManager.inMemory("/tmp");
     sm.appendMessage({ role: "user", content: "继续推进迁移计划", timestamp: Date.now() });
     appendToolCall(sm, "tc-plan1", "update_plan", {
@@ -818,7 +818,7 @@ describe("SoL-Pi 联动 4/5/6：obs_ ID 防误调、计划快照、端到端扩�
     expect(ffPlain.detailsRelay.planSnapshot).toBeUndefined();
   });
 
-  test("端到端扩展接线：注册 recall_history raw_archive、session_before_compact 让行、turn_end 追踪与 input/session_compact 清除", async () => {
+ test("端到端扩展接线：注册 recall_history raw_archive、session_before_compact 让行、turn_end 追踪与 input/session_compact 清除", async () => {
     const fx = createReceiptFixture();
     const handlers = new Map<string, Array<(e: unknown, c: unknown) => unknown>>();
     const tools: Array<{ name: string; execute: (...args: never[]) => unknown }> = [];

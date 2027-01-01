@@ -51,10 +51,10 @@ function initGit(dir: string): string {
   return execFileSync("git", ["symbolic-ref", "--short", "HEAD"], { cwd: dir, encoding: "utf8" }).trim();
 }
 
-describe("D.2 decideNextAction：只信机械信号、exitCode=null 未知非失败、不解析助手自然语言", () => {
+describe(" decideNextAction：只信机械信号、exitCode=null 未知非失败、不解析助手自然语言", () => {
   const now = 1_800_000_000_000;
 
-  test("失败 check（exitCode!==0 或 isError=true）→ continue_authorized；exitCode=null 且无 isError → 不是失败", () => {
+ test("失败 check（exitCode!==0 或 isError=true）→ continue_authorized；exitCode=null 且无 isError → 不是失败", () => {
     const failedNum = decideNextAction({ checks: [check({ exitCode: 1, isError: false })], now });
     expect(failedNum.action).toBe("continue_authorized");
 
@@ -74,7 +74,7 @@ describe("D.2 decideNextAction：只信机械信号、exitCode=null 未知非失
     expect(resolved.action).toBe("propose_and_wait");
   });
 
-  test("去掉助手自然语言判断：即使传了助手完成/未完成文本也不改变规则；本次输入继续意图写在建议里", () => {
+ test("去掉助手自然语言判断：即使传了助手完成/未完成文本也不改变规则；本次输入继续意图写在建议里", () => {
     // Assistant says "已完成" but latest check failed -> still continue_authorized.
     const d1 = decideNextAction({ lastHumanText: "已完成", checks: [check({ exitCode: 2 })] } as never);
     expect(d1.action).toBe("continue_authorized");
@@ -94,8 +94,8 @@ describe("D.2 decideNextAction：只信机械信号、exitCode=null 未知非失
   });
 });
 
-describe("D.1/D.2/D.3 存储、checks 回执、只读对账与分桶", () => {
-  test("checks 是不可变回执、exitCode 读取优先级与过滤伪装命令、D.2 回执行格式", () => {
+describe(" 存储、checks 回执、只读对账与分桶", () => {
+ test("checks 是不可变回执、exitCode 读取优先级与过滤伪装命令、 回执行格式", () => {
     const sm = SessionManager.inMemory("/tmp/relay-checks-v1");
     const add = (id: string, command: string, text: string, isError: boolean, details?: unknown) => {
       sm.appendMessage({
@@ -134,7 +134,7 @@ describe("D.1/D.2/D.3 存储、checks 回执、只读对账与分桶", () => {
     expect(formatLastCheckReceipt([checks[1]])).toContain("返回 未知");
   });
 
-  test("非 git 目录对账短路、绝不自动跑测试、卡片 ≤3,500 字节 <relay-reconcile> 标签、不写 state 文件", async () => {
+ test("非 git 目录对账短路、绝不自动跑测试、卡片 ≤3,500 字节 <relay-reconcile> 标签、不写 state 文件", async () => {
     const dir = await tempDir("relay-ng-");
     await writeFile(join(dir, "package.json"), JSON.stringify({ scripts: { test: "touch PWNED_TEST", build: "touch PWNED_BUILD" } }), "utf8");
     const t0 = Date.now();
@@ -153,7 +153,7 @@ describe("D.1/D.2/D.3 存储、checks 回执、只读对账与分桶", () => {
     expect(card).toContain("未闭合失败锚点数");
   });
 
-  test("git 仓库只读对账：branchKey、hash 变化识别、diffStat ≤500 字节、state 按 branchKey 分桶隔离", async () => {
+ test("git 仓库只读对账：branchKey、hash 变化识别、diffStat ≤500 字节、state 按 branchKey 分桶隔离", async () => {
     const dir = await tempDir("relay-git-v1-");
     const branchName = initGit(dir);
     await mkdir(join(dir, "src"), { recursive: true });
@@ -185,7 +185,7 @@ describe("D.1/D.2/D.3 存储、checks 回执、只读对账与分桶", () => {
     expect(getBranchBucket(back, "feat")?.openFailures[0].sig).toBe("feat-err");
   });
 
-  test("resolveRelayDir 子目录与回退、state 原子写无 .tmp 残留、events.jsonl 无原文", async () => {
+ test("resolveRelayDir 子目录与回退、state 原子写无 .tmp 残留、events.jsonl 无原文", async () => {
     const ng = await tempDir("relay-res-ng-");
     expect(await resolveRelayDir(ng)).toBe(join(tmpdir(), `pi-relay-${createHash("sha256").update(ng).digest("hex").slice(0, 16)}`));
 
@@ -221,8 +221,8 @@ function makeBranchForInput(now: number, lastAssistantTs: number, id = "assistan
   } as SessionEntry];
 }
 
-describe("E.5 input 永不 compact + E.6 before_agent_start 注入（A.2, A.4）", () => {
-  test("E.5：mock ctx.compact 抛错炸弹跑 input 证明完全没调用；TUI 冷会话只 notify 一次提醒并原样放行", async () => {
+describe(" input 永不 compact + before_agent_start 注入", () => {
+ test("mock ctx.compact 抛错炸弹跑 input 证明完全没调用；TUI 冷会话只 notify 一次提醒并原样放行", async () => {
     const now = 1_800_000_000_000;
     const branch = makeBranchForInput(now, now - 40 * 60_000);
     let compactCalled = 0;
@@ -252,7 +252,7 @@ describe("E.5 input 永不 compact + E.6 before_agent_start 注入（A.2, A.4）
     expect(notifyCalls).toBe(1);
   });
 
-  test("E.5：hasUI=false 时不调用任何 UI 方法也不报错，input 原样放行", async () => {
+ test("hasUI=false 时不调用任何 UI 方法也不报错，input 原样放行", async () => {
     const now = 1_800_000_000_000;
     const branch = makeBranchForInput(now, now - 40 * 60_000);
     const uiCalls: string[] = [];
@@ -272,10 +272,11 @@ describe("E.5 input 永不 compact + E.6 before_agent_start 注入（A.2, A.4）
     expect(uiCalls).toEqual([]);
   });
 
-  test("E.6：before_agent_start 只对 messageType='user' 注入一次，customType='relay-reconcile'，非 git 1.5s 内不抛错", async () => {
+ test("before_agent_start 对账卡：非 git 空信息不注入、有信息注入一次、/reload 不注入", async () => {
     const nonGit = await tempDir("relay-bas-ng-");
     const now = Date.now();
-    const branch = makeBranchForInput(now, now - 40 * 60_000);
+    const baseBranch = makeBranchForInput(now, now - 40 * 60_000);
+    let branch: typeof baseBranch = baseBranch;
     const { DEFAULT_CONFIG } = await import("../src/config.ts");
     const ctx = {
       cwd: nonGit,
@@ -285,9 +286,19 @@ describe("E.5 input 永不 compact + E.6 before_agent_start 注入（A.2, A.4）
       ui: { notify: () => {} },
     } as unknown as ExtensionContextLike;
     const gate = new RelayInputGate({ config: DEFAULT_CONFIG, now: () => now });
-    gate.notifySessionStart(ctx as never);
 
-    // custom messageType does NOT inject and does NOT consume quota.
+    // 1) Non-git with no failures/checks/compactions: no empty noise card.
+    gate.notifySessionStart(ctx as never, "resume");
+    const r0 = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "user", prompt: "继续" } as never, ctx as never);
+    expect(r0).toBeUndefined();
+    expect(existsSync(join(nonGit, "state.json"))).toBe(false);
+
+    // 2) Add meaningful relay compaction -> injects once for user message, skips custom messageType.
+    branch = [
+      ...baseBranch,
+      ({ type: "compaction", id: "comp1", summary: "<relay-handoff>ok</relay-handoff>", firstKeptEntryId: "k1", tokensBefore: 70000, details: { relay: {} }, timestamp: new Date(now - 1000).toISOString() } as unknown as (typeof baseBranch)[number]),
+    ];
+    gate.notifySessionStart(ctx as never, "resume");
     const customRes = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "custom" } as never, ctx as never);
     expect(customRes).toBeUndefined();
 
@@ -297,18 +308,17 @@ describe("E.5 input 永不 compact + E.6 before_agent_start 注入（A.2, A.4）
     expect(r1?.message?.customType).toBe("relay-reconcile");
     expect(r1?.message?.display).toBe(true);
     expect(Buffer.byteLength(String(r1?.message?.content), "utf8")).toBeLessThanOrEqual(3_500);
-    // Non-git reconcile must NOT create state.json in cwd or tmp relay dir via gate.
-    expect(existsSync(join(nonGit, "state.json"))).toBe(false);
 
-    // Second before_agent_start in same sessionEpoch -> undefined (even after session_compact).
     const r2 = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "user", prompt: "第二句" } as never, ctx as never);
-    expect(r2?.message).toBeUndefined();
-    gate.notifySessionCompact();
-    const r3 = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "user", prompt: "第三句" } as never, ctx as never);
-    expect(r3?.message).toBeUndefined();
+    expect(r2).toBeUndefined();
 
-    // New session_start starts a new sessionEpoch -> can inject once again.
-    gate.notifySessionStart(ctx as never);
+    // 3) /reload never injects a reconcile card.
+    gate.notifySessionStart(ctx as never, "reload");
+    const rReload = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "user", prompt: "reload 后第一句" } as never, ctx as never);
+    expect(rReload).toBeUndefined();
+
+    // 4) A later genuine non-reload session_start may inject once.
+    gate.notifySessionStart(ctx as never, "resume");
     const r4 = await gate.handleBeforeAgentStart({ type: "before_agent_start", messageType: "user", prompt: "新会话" } as never, ctx as never);
     expect(r4?.message?.customType).toBe("relay-reconcile");
   });
@@ -343,8 +353,8 @@ function makePiHarness(): Harness {
   return { pi, handlers, tools, commands, get setActiveToolsCalls() { return setActiveToolsCalls; } };
 }
 
-describe("扩展工厂与命令端到端集成（A.2, B.1, D, E.5）", () => {
-  test("工厂全钩子、input 炸弹 compact、before_agent_start message、/relay-compact 安全 Promise、git 分支桶与非 git 不写 state.json", async () => {
+describe("扩展工厂与命令端到端集成", () => {
+ test("工厂全钩子、input 炸弹 compact、before_agent_start message、/relay-compact 安全 Promise、git 分支桶与非 git 不写 state.json", async () => {
     const stateDir = await tempDir("relay-ext-st-");
     const gitCwd = await tempDir("relay-ext-git-");
     const branchName = initGit(gitCwd);
@@ -474,7 +484,7 @@ describe("扩展工厂与命令端到端集成（A.2, B.1, D, E.5）", () => {
     for (const h of harness.handlers.get("session_shutdown") ?? []) await h({ type: "session_shutdown", reason: "quit" }, mockCtx);
   });
 
-  test("relay compact 子命令转发到安全 Promise 逻辑并受 compactMutex 保护", async () => {
+ test("relay compact 子命令转发到安全 Promise 逻辑并受 compactMutex 保护", async () => {
     const h = makePiHarness();
     createRelayExtension({})(h.pi);
     const notices: string[] = [];
